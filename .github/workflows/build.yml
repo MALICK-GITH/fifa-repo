@@ -11,15 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
+          bun-version: 1.4.5
 
-      - name: Install
-        run: npm install --no-audit --no-fund
+      - name: Install (frozen lockfile)
+        run: bun install --frozen-lockfile
 
       - name: Build (Nitro node-server)
-        run: npm run build
+        run: bun run build
 
       - name: Verify server output
         run: test -f .output/server/index.mjs

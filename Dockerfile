@@ -1,6 +1,6 @@
 # Portable image for any container host (Docker, Railway, Render, Fly, Koyeb, a VPS).
 # The Nitro preset defaults to node-server; override with --build-arg NITRO_PRESET=...
-FROM node:22-alpine AS build
+FROM oven/bun:1.4.5 AS build
 WORKDIR /app
 
 ARG NITRO_PRESET=node-server
@@ -13,20 +13,18 @@ ENV VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
 ENV VITE_SUPABASE_PUBLISHABLE_KEY=${VITE_SUPABASE_PUBLISHABLE_KEY}
 
 COPY package.json bun.lock ./
-RUN npm install --no-audit --no-fund
+RUN bun install --frozen-lockfile
 
 COPY . .
-RUN npm run build
+RUN bun run build
 
-FROM node:22-alpine AS runtime
+FROM oven/bun:1.4.5 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
-
 COPY --from=build /app/.output ./.output
+COPY --from=build /app/node_modules ./node_modules
 
 EXPOSE 3000
-CMD ["node", ".output/server/index.mjs"]
+CMD ["bun", ".output/server/index.mjs"]
