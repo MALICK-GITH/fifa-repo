@@ -46,18 +46,34 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 }
 
 
+// Reads a variable from the Vite-injected env first (browser + built server),
+// then from the process env (plain Node runtime). Never touches `process` in
+// the browser: it does not exist there.
+function readEnv(key: string): string | undefined {
+  const fromVite = (import.meta.env as unknown as Record<string, string | undefined>)[key];
+  if (fromVite) return fromVite;
+  if (typeof process === 'undefined') return undefined;
+  return process.env[key];
+}
+
+export function hasSupabaseEnv(): boolean {
+  return Boolean(
+    (readEnv('VITE_SUPABASE_URL') || readEnv('SUPABASE_URL')) &&
+      (readEnv('VITE_SUPABASE_PUBLISHABLE_KEY') || readEnv('SUPABASE_PUBLISHABLE_KEY')),
+  );
+}
+
 function createSupabaseClient() {
-  // Use import.meta.env for client-side (Vite build-time replacement)
-  // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || process.env['SUPABASE_URL'];
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'];
+  const SUPABASE_URL = readEnv('VITE_SUPABASE_URL') || readEnv('SUPABASE_URL');
+  const SUPABASE_PUBLISHABLE_KEY =
+    readEnv('VITE_SUPABASE_PUBLISHABLE_KEY') || readEnv('SUPABASE_PUBLISHABLE_KEY');
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [
       ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
       ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
     ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Connect Supabase in Lovable Cloud.`;
+    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY at build time.`;
     console.error(`[Supabase] ${message}`);
     throw new Error(message);
   }
